@@ -328,3 +328,234 @@
     const scaleXEl = document.getElementById("scaleX");
     const scaleYEl = document.getElementById("scaleY");
     const scaleZEl = document.getElementById("scaleZ");
+<!-- === 3D BUILD PLATE & STL VIEWER ADD-ON === -->
+<div id="plate-viewer-wrap" style="margin: 18px auto; max-width: 720px; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; color: #f8fafc; font-family: system-ui, sans-serif;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px;">
+    <strong style="color: #38bdf8;">3D Build Plate Preview</strong>
+    <span id="plate-status" style="color: #94a3b8;">Select an .STL file above to show it on the plate</span>
+  </div>
+  <canvas id="plate-canvas" width="680" height="380" style="width: 100%; height: 380px; display: block; background: radial-gradient(circle at center, #1e293b 0%, #060913 100%); border-radius: 8px; cursor: grab;"></canvas>
+  <div style="margin-top: 6px; font-size: 11px; color: #94a3b8; text-align: right;">Drag to rotate • Scroll wheel to zoom</div>
+</div>
+
+<script>
+(function () {
+  const canvas = document.getElementById("plate-canvas");
+  const ctx = canvas.getContext("2d");
+  const statusEl = document.getElementById("plate-status");
+
+  let modelTris = new Array();
+  let yaw = -0.65;
+  let pitch = 0.55;
+  let zoom = 1.4;
+  let dragging = false;
+  let lastX = 0;
+  let lastY = 0;
+
+  // Read Bed X / Bed Y / Max Height from your existing number inputs if present
+  function getBedSize() {
+    const nums = document.querySelectorAll('input[type="number"]');
+    const bx = nums.length > 0 && parseFloat(nums.item(0).value) ? parseFloat(nums.item(0).value) : 220;
+    const by = nums.length > 1 && parseFloat(nums.item(1).value) ? parseFloat(nums.item(1).value) : 220;
+    const mz = nums.length > 2 && parseFloat(nums.item(2).value) ? parseFloat(nums.item(2).value) : 250;
+    return { bx: bx, by: by, mz: mz };
+  }
+
+  function project(x, y, z) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const x1 = x * cy - y * sy;
+    const y1 = x * sy + y * cy;
+    const y2 = y1 * sp + z * cp;
+    return {
+      x: canvas.width / 2 + x1 * zoom,
+      y: canvas.height * 0.65 - y2 * zoom
+    };
+  }
+
+  function line(a, b) {
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const bed = getBedSize();
+    const hx = bed.bx / 2;
+    const hy = bed.by / 2;
+
+    // Base plate rectangle
+    const c0 = project(-hx, -hy, 0);
+    const c1 = project(hx, -hy, 0);
+    const c2 = project(hx, hy, 0);
+    const c3 = project(-hx, hy, 0);
+
+    ctx.beginPath();
+    ctx.moveTo(c0.x, c0.y);
+    ctx.lineTo(c1.x, c1.y);
+    ctx.lineTo(c2.x, c2.y);
+    ctx.lineTo(c3.x, c3.y);
+    ctx.closePath();
+    ctx.fillStyle = "#162033";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#38bdf8";
+    ctx.stroke();
+
+    // Grid lines
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.18)";
+    for (let x = -hx + 20; x < hx; x += 20) line(project(x, -hy, 0), project(x, hy, 0));
+    for (let y = -hy + 20; y < hy; y += 20) line(project(-hx, y, 0), project(hx, y, 0));
+
+    // Max Z height box
+    const t0 = project(-hx, -hy, bed.mz);
+    const t1 = project(hx, -hy, bed.mz);
+    const t2 = project(hx, hy, bed.mz);
+    const t3 = project(-hx, hy, bed.mz);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+    line(c0, t0); line(c1, t1); line(c2, t2); line(c3, t3);
+    line(t0, t1); line(t1, t2); line(t2, t3); line(t3, t0);
+
+    // Draw uploaded 3D model centered on the plate
+    if (modelTris.length > 0) {
+      const stride = Math.max(1, Math.floor(modelTris.length / 3000));
+      ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
+      ctx.strokeStyle = "rgba(125, 211, 252, 0.6)";
+      ctx.lineWidth = 0.7;
+
+      for (let i = 0; i < modelTris.length; i += stride) {
+        const tri = modelTris.at(i);
+        const pa = project(tri.a.x, tri.a.y, tri.a.z);
+        const pb = project(tri.b.x, tri.b.y, tri.b.z);
+        const pc = project(tri.c.x, tri.c.y, tri.c.z);
+        ctx.beginPath();
+        ctx.moveTo(pa.x, pa.y);
+        ctx.lineTo(pb.x, pb.y);
+        ctx.lineTo(pc.x, pc.y);
+        ctx.closePath();
+        ctx.fill();
+        if (modelTris.length < 800) ctx.stroke();
+      }
+    }
+  }
+
+  function parseSTL(buffer) {
+    const dv = new DataView(buffer);
+    const isBinary = buffer.byteLength >= 84 && (84 + dv.getUint32(80, true) * 50 === buffer.byteLength);
+    const tris = new Array();
+
+    if (isBinary) {
+      const count = dv.getUint32(80, true);
+      let offset = 84;
+      for (let i = 0; i < count; i++) {
+        offset += 12;
+        const va = { x: dv.getFloat32(offset, true), y: dv.getFloat32(offset + 4, true), z: dv.getFloat32(offset + 8, true) };
+        offset += 12;
+        const vb = { x: dv.getFloat32(offset, true), y: dv.getFloat32(offset + 4, true), z: dv.getFloat32(offset + 8, true) };
+        offset += 12;
+        const vc = { x: dv.getFloat32(offset, true), y: dv.getFloat32(offset + 4, true), z: dv.getFloat32(offset + 8, true) };
+        offset += 14;
+        tris.push({ a: va, b: vb, c: vc });
+      }
+    } else {
+      const text = new TextDecoder().decode(buffer);
+      const lines = text.split(/\r?\n/);
+      let verts = new Array();
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines.at(i).trim();
+        if (line.startsWith("vertex ")) {
+          const parts = line.split(/\s+/);
+          if (parts.length >= 4) {
+            verts.push({ x: parseFloat(parts.at(1)), y: parseFloat(parts.at(2)), z: parseFloat(parts.at(3)) });
+            if (verts.length === 3) {
+              tris.push({ a: verts.at(0), b: verts.at(1), c: verts.at(2) });
+              verts = new Array();
+            }
+          }
+        }
+      }
+    }
+
+    if (!tris.length) {
+      statusEl.textContent = "Could not read triangles (make sure it is an .STL file, not a .ZIP).";
+      return;
+    }
+
+    // Center X/Y on the build plate and place bottom flat at Z = 0
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const t of tris) {
+      const pts = new Array(t.a, t.b, t.c);
+      for (const v of pts) {
+        if (v.x < minX) minX = v.x;
+        if (v.x > maxX) maxX = v.x;
+        if (v.y < minY) minY = v.y;
+        if (v.y > maxY) maxY = v.y;
+        if (v.z < minZ) minZ = v.z;
+        if (v.z > maxZ) maxZ = v.z;
+      }
+    }
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    for (const t of tris) {
+      const pts = new Array(t.a, t.b, t.c);
+      for (const v of pts) {
+        v.x -= cx;
+        v.y -= cy;
+        v.z -= minZ;
+      }
+    }
+
+    modelTris = tris;
+    statusEl.textContent = "Showing model (" + (maxX - minX).toFixed(1) + " × " + (maxY - minY).toFixed(1) + " × " + (maxZ - minZ).toFixed(1) + " mm)";
+    draw();
+  }
+
+  // Automatically attach to your existing "Choose File" input
+  const fileInput = document.querySelector('input[type="file"]');
+  if (fileInput) {
+    fileInput.addEventListener("change", function (e) {
+      const file = e.target.files.item(0);
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith(".stl")) {
+        statusEl.textContent = "Unzip first! Please choose an .STL file.";
+        return;
+      }
+      statusEl.textContent = "Loading " + file.name + "...";
+      const reader = new FileReader();
+      reader.onload = function (ev) { parseSTL(ev.target.result); };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  // Redraw plate whenever Bed X / Bed Y / Max height inputs change
+  document.querySelectorAll('input[type="number"]').forEach(function (inp) {
+    inp.addEventListener("input", draw);
+  });
+
+  // Mouse orbit & zoom
+  canvas.addEventListener("mousedown", function (e) {
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+  window.addEventListener("mousemove", function (e) {
+    if (!dragging) return;
+    yaw += (e.clientX - lastX) * 0.008;
+    pitch = Math.max(0.1, Math.min(1.45, pitch + (e.clientY - lastY) * 0.008));
+    lastX = e.clientX;
+    lastY = e.clientY;
+    draw();
+  });
+  window.addEventListener("mouseup", function () { dragging = false; });
+  canvas.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    zoom = Math.max(0.4, Math.min(6, zoom * (e.deltaY < 0 ? 1.1 : 0.9)));
+    draw();
+  }, { passive: false });
+
+  draw();
+})();
+</script>
