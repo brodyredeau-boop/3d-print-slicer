@@ -194,3 +194,69 @@ const PRINTER_PRESETS = {
   // Custom fallback
   "Custom Printer": { bedX: 220, bedY: 220, maxZ: 250, nozzle: 0.4 }
 };
+<script>
+  const PRINTER_PRESETS = {
+    "Bambu Lab A1": { bedX: 256, bedY: 256, maxZ: 256, nozzle: 0.4 },
+    "Bambu Lab A1 Mini": { bedX: 180, bedY: 180, maxZ: 180, nozzle: 0.4 },
+    "Bambu Lab P1P / P1S / X1C": { bedX: 256, bedY: 256, maxZ: 256, nozzle: 0.4 },
+    "Bambu Lab H2D": { bedX: 350, bedY: 320, maxZ: 325, nozzle: 0.4 },
+    "Creality Ender-3 / V2 / Pro / S1": { bedX: 220, bedY: 220, maxZ: 250, nozzle: 0.4 },
+    "Creality Ender-3 V3 / KE / SE": { bedX: 220, bedY: 220, maxZ: 240, nozzle: 0.4 },
+    "Creality Ender-3 Max / CR-10": { bedX: 300, bedY: 300, maxZ: 340, nozzle: 0.4 },
+    "Creality K1 / K1C": { bedX: 220, bedY: 220, maxZ: 250, nozzle: 0.4 },
+    "Creality K1 Max": { bedX: 300, bedY: 300, maxZ: 300, nozzle: 0.4 },
+    "Creality K2 Plus": { bedX: 350, bedY: 350, maxZ: 350, nozzle: 0.4 },
+    "Prusa MK3S+ / MK4 / MK4S": { bedX: 250, bedY: 210, maxZ: 220, nozzle: 0.4 },
+    "Prusa CORE One": { bedX: 250, bedY: 220, maxZ: 270, nozzle: 0.4 },
+    "Prusa MINI+": { bedX: 180, bedY: 180, maxZ: 180, nozzle: 0.4 },
+    "Prusa XL": { bedX: 360, bedY: 360, maxZ: 360, nozzle: 0.4 },
+    "Elegoo Neptune 3 Pro / 4 / 4 Pro": { bedX: 225, bedY: 225, maxZ: 265, nozzle: 0.4 },
+    "Elegoo Neptune 4 Plus": { bedX: 320, bedY: 320, maxZ: 385, nozzle: 0.4 },
+    "Elegoo Neptune 4 Max": { bedX: 420, bedY: 420, maxZ: 480, nozzle: 0.4 },
+    "Elegoo Centauri Carbon": { bedX: 256, bedY: 256, maxZ: 256, nozzle: 0.4 },
+    "Anycubic Kobra 2 / 3": { bedX: 220, bedY: 220, maxZ: 250, nozzle: 0.4 },
+    "Anycubic Kobra 2 Plus": { bedX: 320, bedY: 320, maxZ: 400, nozzle: 0.4 },
+    "Anycubic Kobra 2 Max": { bedX: 420, bedY: 420, maxZ: 500, nozzle: 0.4 },
+    "Anycubic Kobra S1": { bedX: 250, bedY: 250, maxZ: 250, nozzle: 0.4 },
+    "Qidi Q1 Pro": { bedX: 245, bedY: 245, maxZ: 240, nozzle: 0.4 },
+    "Qidi X-Max 3": { bedX: 325, bedY: 325, maxZ: 315, nozzle: 0.4 },
+    "Qidi Plus4": { bedX: 305, bedY: 305, maxZ: 280, nozzle: 0.4 },
+    "Flashforge Adventurer 5M / 5M Pro": { bedX: 220, bedY: 220, maxZ: 220, nozzle: 0.4 },
+    "Sovol SV06 / SV07": { bedX: 220, bedY: 220, maxZ: 250, nozzle: 0.4 },
+    "Sovol SV06 Plus / SV07 Plus": { bedX: 300, bedY: 300, maxZ: 340, nozzle: 0.4 },
+    "Sovol SV08": { bedX: 350, bedY: 350, maxZ: 345, nozzle: 0.4 },
+    "Voron 0.2": { bedX: 120, bedY: 120, maxZ: 120, nozzle: 0.4 },
+    "Voron 2.4 / Trident (250mm)": { bedX: 250, bedY: 250, maxZ: 250, nozzle: 0.4 },
+    "Voron 2.4 / Trident (300mm)": { bedX: 300, bedY: 300, maxZ: 300, nozzle: 0.4 },
+    "Voron 2.4 / Trident (350mm)": { bedX: 350, bedY: 350, maxZ: 350, nozzle: 0.4 },
+    "Custom Printer": { bedX: 220, bedY: 220, maxZ: 250, nozzle: 0.4 }
+  };
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const dropdown = document.querySelector("select");
+    const inputs = document.querySelectorAll('input:not([type="file"])');
+
+    if (!dropdown) return;
+
+    // Clear any blank options and add every printer
+    dropdown.innerHTML = "";
+    Object.keys(PRINTER_PRESETS).forEach((name) => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      dropdown.appendChild(opt);
+    });
+
+    function fillValues(name) {
+      const p = PRINTER_PRESETS[name];
+      if (!p || inputs.length < 4) return;
+      inputs[0].value = p.bedX;   // Bed X (mm)
+      inputs[1].value = p.bedY;   // Bed Y (mm)
+      inputs[2].value = p.maxZ;   // Max height (mm)
+      inputs[3].value = p.nozzle; // Nozzle (mm)
+    }
+
+    dropdown.addEventListener("change", () => fillValues(dropdown.value));
+    fillValues(dropdown.value);
+  });
+</script>
