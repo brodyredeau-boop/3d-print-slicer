@@ -101,3 +101,41 @@ button.o{background:none;color:inherit;border:1px solid var(--bd)}
 <div class="g2">
 <div><label>Scale %</label><input id="su" type="number" value="100"></div>
 <div><label><input type="checkbox" id="lk" checked>Keep proportions
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slicer</title>
+<style>
+:root{color-scheme:light dark;--ac:#2563eb;--bd:#8886;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0}
+#view{position:sticky;top:0;height:46vh;z-index:5;background:#1b1f27;touch-action:none}
+#view canvas{width:100%;height:100%;display:block}
+#hud{position:absolute;left:10px;bottom:8px;color:#fff;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+main{padding:10px;max-width:640px;margin:auto}
+details{border:1px solid var(--bd);border-radius:10px;margin:8px 0;padding:0 12px 10px}
+summary{padding:12px 0 6px;font-weight:600;cursor:pointer}
+label{display:block;font-size:13px;margin:10px 0 3px}
+input,select,button{width:100%;padding:10px;font-size:16px;border-radius:8px;border:1px solid var(--bd);background:Field;color:FieldText}
+input[type=range]{padding:0}
+input[type=checkbox]{width:auto;margin-right:6px}
+button{background:var(--ac);color:#fff;border:0;font-weight:600;cursor:pointer;margin-top:8px}
+button.o{background:none;color:inherit;border:1px solid var(--bd)}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+#log{font-size:14px;white-space:pre-wrap;margin:8px 0;min-height:20px}
+</style></head><body>
+<div id="view"><div id="hud">Open a model to put it on the plate</div></div>
+<main>
+
+<details open><summary>Printer and material</summary>
+<label>Search printers</label><input id="pq" placeholder="Type a brand or model, like Ender or Bambu">
+<label>Printer</label><select id="pr"></select>
+<div class="g3">
+<div><label>Bed X</label><input id="bx" type="number"></div>
+<div><label>Bed Y</label><input id="by" type="number"></div>
+<div><label>Height</label><input id="bz" type="number"></div>
+</div>
+<div class="g2">
+<div><label>Material</label><select id="mt"></select></div>
+<div><label>Nozzle (mm)
