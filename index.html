@@ -14,7 +14,6 @@
       overflow: hidden;
     }
 
-    /* Fixed Two-Column Split: Left Controls + Right Big 3D Plate */
     .app-grid {
       display: grid;
       grid-template-columns: 390px 1fr;
@@ -172,7 +171,6 @@
       line-height: 1.4;
     }
 
-    /* Right Side 3D Build Plate Viewport */
     .stage {
       position: relative;
       height: 100vh;
@@ -220,18 +218,17 @@
 <body>
 
   <div class="app-grid">
-    <!-- Left Sidebar -->
     <div class="sidebar">
       <div class="top-bar">
         <h1>Mini Slicer 3D</h1>
-        <p>Load an STL, press See Print, scale on the plate, slice, and send.</p>
+        <p>Load an STL, OBJ, or ZIP file, press See Print on Plate, scale, and slice.</p>
       </div>
 
       <div class="scroll-box">
         <!-- 1. File + See Print Button -->
         <div class="card">
-          <h2>1. 3D Model (.STL)</h2>
-          <input type="file" id="stlFile" accept=".stl" />
+          <h2>1. 3D Model (.STL / .OBJ / .ZIP)</h2>
+          <input type="file" id="stlFile" />
           <button class="see-btn" id="seePrintBtn">See Print on Plate</button>
         </div>
 
@@ -340,3 +337,8 @@
           <button class="slice-btn" id="sliceBtn">Download G-code</button>
           <button class="send-btn" id="sendBtn">Send to Printer</button>
         </div>
+        <div id="status">Choose an .STL, .OBJ, or .ZIP file and click "See Print on Plate".</div>
+      </div>
+    </div>
+
+    <div class="stage">
