@@ -1,6 +1,49 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini Slicer</title>
+<style>
+:root{color-scheme:light dark;--a:#0a7d5a;font-family:system-ui,sans-serif}
+body{margin:0 auto;padding:14px;max-width:640px;line-height:1.4}
+h1{font-size:24px;margin:4px 0 2px}h2{font-size:17px;margin:22px 0 4px}
+p{margin:2px 0 8px;font-size:14px;opacity:.8}
+label{display:block;margin:8px 0 2px;font-size:14px}
+input,select,button{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border-radius:8px;border:1px solid #8888}
+button{background:var(--a);color:#fff;border:0;margin-top:10px;cursor:pointer;font-weight:600}
+button.alt{background:none;color:inherit;border:1px solid #8888}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+canvas{width:100%;border-radius:8px;margin-top:8px;background:#8882}
+#log{font-size:14px;white-space:pre-wrap;margin-top:10px;min-height:20px}
+</style></head><body>
+<h1>Mini Slicer</h1>
+<p>Load a model, pick your printer, slice, then download or send the G-code.</p>
+
+<h2>1. Model</h2>
+<input type="file" id="f" accept=".stl,.obj">
+
+<h2>2. Printer</h2>
+<select id="pr"></select>
+<div class="g">
+<div><label>Bed X (mm)</label><input id="bx" type="number"></div>
+<div><label>Bed Y (mm)</label><input id="by" type="number"></div>
+<div><label>Max height (mm)</label><input id="bz" type="number"></div>
+<div><label>Nozzle (mm)</label><inpu<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slicer</title>
+<style>
+:root{color-scheme:light dark;--ac:#2563eb;--bd:#8886;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0}
+#view{position:sticky;top:0;height:48vh;z-index:5;background:#1b1f27;touch-action:none}
+#view canvas{width:100%;height:100%;display:block}
+#hud{position:absolute;left:10px;bottom:8px;color:#fff;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+main{padding:10px;max-width:640px;margin:auto}
+details{border:1px solid var(--bd);border-radius:10px;margin:8px 0;padding:0 12px 10px}
+summary{padding:12px 0 6px;font-weight:600;cursor:pointer}
+label{display:block;font-si<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Slicer</title>
 <style>
 :root{color-scheme:light dark;--ac:#2563eb;--bd:#8886;font-family:system-ui,sans-serif}
