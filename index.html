@@ -5,18 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PrintForge 3D Slicer</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { display: flex; height: 100vh; width: 100vw; overflow: hidden; background: #090d0c; color: #ecfdf5; }
 
-    /* Left Sidebar */
-    aside { width: 370px; min-width: 330px; background: #0f1715; border-right: 1px solid #1e2e2a; display: flex; flex-direction: column; }
-    header { padding: 16px 18px; background: #0b1210; border-bottom: 1px solid #1e2e2a; }
-    header h1 { font-size: 1.25rem; color: #34d399; letter-spacing: 0.3px; }
-    header p { font-size: 0.78rem; color: #6ee7b7; opacity: 0.75; margin-top: 2px; }
+    aside { width: 370px; min-width: 330px; background: #0f1715; border-right: 1px solid #1e2e2a; display: flex; flex-direction: column; height: 100vh; }
+    header { padding: 15px 18px; background: #0b1210; border-bottom: 1px solid #1e2e2a; }
+    header h1 { font-size: 1.25rem; color: #34d399; }
+    header p { font-size: 0.78rem; color: #6ee7b7; opacity: 0.8; margin-top: 2px; }
 
     main { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
     section { background: #15201d; border: 1px solid #243631; border-radius: 9px; padding: 12px; display: flex; flex-direction: column; gap: 9px; }
-    h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.6px; color: #a7f3d0; }
+    h2 { font-size: 0.84rem; text-transform: uppercase; letter-spacing: 0.5px; color: #a7f3d0; }
 
     label { display: block; font-size: 0.74rem; color: #9ca3af; margin-bottom: 3px; }
     input, select { width: 100%; padding: 8px; background: #090d0c; border: 1px solid #2d423c; border-radius: 6px; color: #f8fafc; font-size: 0.86rem; }
@@ -41,7 +40,6 @@
     .wifi-btn { width: 100%; padding: 11px; background: #059669; color: #ecfdf5; font-weight: 700; font-size: 0.88rem; border: none; border-radius: 7px; cursor: pointer; }
     #msg { font-size: 0.76rem; color: #fde68a; background: #1c1917; border: 1px solid #44403c; padding: 8px; border-radius: 6px; line-height: 1.35; }
 
-    /* Right 3D Build Plate */
     .board { flex: 1; position: relative; background: radial-gradient(circle at 50% 45%, #162420 0%, #070b0a 75%); }
     canvas { display: block; width: 100%; height: 100%; cursor: grab; }
     canvas:active { cursor: grabbing; }
@@ -61,10 +59,10 @@
       <section>
         <h2>1. Model File (.STL / .3MF / .OBJ / .ZIP)</h2>
         <input type="file" id="fileIn" />
-        <button class="primary-btn" id="seeBtn">See Print on Plate</button>
+        <button type="button" class="primary-btn" id="seeBtn">See Print on Plate</button>
         <div class="row">
-          <button class="sub-btn" id="demoPyramid">Load Demo Pyramid</button>
-          <button class="sub-btn" id="demoCube">Load Demo Cube</button>
+          <button type="button" class="sub-btn" id="demoPyramid">Load Demo Pyramid</button>
+          <button type="button" class="sub-btn" id="demoCube">Load Demo Cube</button>
         </div>
       </section>
 
@@ -88,9 +86,9 @@
         </div>
         <div class="badge">Size on Plate: <b id="dims">40.0 × 40.0 × 40.0 mm</b></div>
         <div class="row">
-          <button class="sub-btn" id="sDown">-15%</button>
-          <button class="sub-btn" id="sUp">+15%</button>
-          <button class="sub-btn" id="sReset">100%</button>
+          <button type="button" class="sub-btn" id="sDown">-15%</button>
+          <button type="button" class="sub-btn" id="sUp">+15%</button>
+          <button type="button" class="sub-btn" id="sReset">100%</button>
         </div>
       </section>
 
@@ -121,10 +119,10 @@
 
     <footer>
       <div class="two">
-        <button class="dl-btn" id="dlBtn">Download G-code</button>
-        <button class="wifi-btn" id="sendBtn">Send to Printer</button>
+        <button type="button" class="dl-btn" id="dlBtn">Download G-code</button>
+        <button type="button" class="wifi-btn" id="sendBtn">Send to Printer</button>
       </div>
-      <div id="msg">Pick a 3D file above and press "See Print on Plate" (or test with Demo Pyramid).</div>
+      <div id="msg">Ready! Pick a 3D file above and click "See Print on Plate" (or click Load Demo Pyramid).</div>
     </footer>
   </aside>
 
@@ -135,45 +133,80 @@
   </div>
 
   <script>
-    const $ = id => document.getElementById(id);
-    const cv = $("cv"), ctx = cv.getContext("2d"), board = $("board");
-    let modelName = "demo_cube", tris = buildCube(40, 40, 40), rawDims = { x: 40, y: 40, z: 40 };
-    let yaw = -0.65, pitch = 0.55, zoom = 1.6, drag = null, mx0 = 0, my0 = 0, knobs = new Array();
+    function byId(id) { return document.getElementById(id); }
+
+    var cv = byId("cv");
+    var ctx = cv.getContext("2d");
+    var board = byId("board");
+
+    var modelName = "demo_cube";
+    var tris = buildCube(40, 40, 40);
+    var rawDims = { x: 40, y: 40, z: 40 };
+    var yaw = -0.65;
+    var pitch = 0.55;
+    var zoom = 1.6;
+    var drag = null;
+    var mx0 = 0;
+    var my0 = 0;
+    var knobs = [];
+
+    function copyPt(p) {
+      return { x: p.x, y: p.y, z: p.z };
+    }
 
     function buildCube(w, d, h) {
-      const x = w / 2, y = d / 2;
-      const p = new Array(
+      var x = w / 2;
+      var y = d / 2;
+      var p = [
         { x: -x, y: -y, z: 0 }, { x: x, y: -y, z: 0 }, { x: x, y: y, z: 0 }, { x: -x, y: y, z: 0 },
         { x: -x, y: -y, z: h }, { x: x, y: -y, z: h }, { x: x, y: y, z: h }, { x: -x, y: y, z: h }
-      );
-      const t = (a, b, c) => new Array({ ...p.at(a) }, { ...p.at(b) }, { ...p.at(c) });
-      return new Array(t(0,2,1), t(0,3,2), t(4,5,6), t(4,6,7), t(0,1,5), t(0,5,4), t(1,2,6), t(1,6,5), t(2,3,7), t(2,7,6), t(3,0,4), t(3,4,7));
+      ];
+      function t(a, b, c) {
+        return [copyPt(p[a]), copyPt(p[b]), copyPt(p[c])];
+      }
+      return [
+        t(0, 2, 1), t(0, 3, 2),
+        t(4, 5, 6), t(4, 6, 7),
+        t(0, 1, 5), t(0, 5, 4),
+        t(1, 2, 6), t(1, 6, 5),
+        t(2, 3, 7), t(2, 7, 6),
+        t(3, 0, 4), t(3, 4, 7)
+      ];
     }
 
     function buildPyramid(w, h) {
-      const x = w / 2;
-      const p0 = { x: -x, y: -x, z: 0 }, p1 = { x: x, y: -x, z: 0 }, p2 = { x: x, y: x, z: 0 }, p3 = { x: -x, y: x, z: 0 }, top = { x: 0, y: 0, z: h };
-      const t = (a, b, c) => new Array({ ...a }, { ...b }, { ...c });
-      return new Array(t(p0, p2, p1), t(p0, p3, p2), t(p0, p1, top), t(p1, p2, top), t(p2, p3, top), t(p3, p0, top));
+      var x = w / 2;
+      var p0 = { x: -x, y: -x, z: 0 };
+      var p1 = { x: x, y: -x, z: 0 };
+      var p2 = { x: x, y: x, z: 0 };
+      var p3 = { x: -x, y: x, z: 0 };
+      var top = { x: 0, y: 0, z: h };
+      function t(a, b, c) {
+        return [copyPt(a), copyPt(b), copyPt(c)];
+      }
+      return [
+        t(p0, p2, p1), t(p0, p3, p2),
+        t(p0, p1, top), t(p1, p2, top),
+        t(p2, p3, top), t(p3, p0, top)
+      ];
     }
 
     async function readArchive(buf) {
-      const bytes = new Uint8Array(buf), dv = new DataView(buf), out = new Array();
-      let eocd = -1;
-      for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
+      var bytes = new Uint8Array(buf);
+      var dv = new DataView(buf);
+      var out = [];
+      var eocd = -1;
+      for (var i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
         if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
       }
       if (eocd === -1) return out;
-      const count = dv.getUint16(eocd + 10, true);
-      let cd = dv.getUint32(eocd + 16, true);
-      for (let i = 0; i < count && cd + 46 <= bytes.length; i++) {
+      var count = dv.getUint16(eocd + 10, true);
+      var cd = dv.getUint32(eocd + 16, true);
+      for (var i = 0; i < count && cd + 46 <= bytes.length; i++) {
         if (dv.getUint32(cd, true) !== 0x02014b50) break;
-        const method = dv.getUint16(cd + 10, true), cSize = dv.getUint32(cd + 20, true);
-        const nLen = dv.getUint16(cd + 28, true), eLen = dv.getUint16(cd + 30, true), cLen = dv.getUint16(cd + 32, true);
-        const loc = dv.getUint32(cd + 42, true);
-        const name = new TextDecoder().decode(bytes.slice(cd + 46, cd + 46 + nLen));
-        cd += 46 + nLen + eLen + cLen;
-        if (loc + 30 <= bytes.length) {
-          const start = loc + 30 + dv.getUint16(loc + 26, true) + dv.getUint16(loc + 28, true);
-          const comp = bytes.slice(start, start + cSize);
-          if (method === 0) out.push({ name, buf: comp.buffer });
+        var method = dv.getUint16(cd + 10, true);
+        var cSize = dv.getUint32(cd + 20, true);
+        var nLen = dv.getUint16(cd + 28, true);
+        var eLen = dv.getUint16(cd + 30, true);
+        var cLen = dv.getUint16(cd + 32, true);
+        var loc = dv.getUint32(cd + 42, true);
